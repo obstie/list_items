@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product List with PDF Export</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 900px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 2.2rem;
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            border-color: #3498db;
+        }
+
+        #addBtn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            width: 15%;
+            
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        #addBtn:hover {
+            background-color: #2980b9;
+        }
+
+        .filter-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .filter-btn {
+            background-color: #f1f1f1;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .filter-btn.active {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #7f8c8d;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        #productList {
+            list-style-type: none;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .product-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr auto;
+            align-items: center;
+            padding: 12px 15px;
+            background-color: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            gap: 10px;
+        }
+
+        .product-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .product-item.completed {
+            background-color: #f8f9fa;
+            opacity: 0.7;
+        }
+
+        .product-text {
+            font-size: 16px;
+            word-break: break-word;
+        }
+
+        .product-item.completed .product-text {
+            text-decoration: line-through;
+            color: #95a5a6;
+        }
+
+        .product-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            justify-self: center;
+        }
+
+        .delete-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #7f8c8d;
+        }
+
+        .empty-state img {
+            width: 100px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .pdf-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pdf-btn:hover {
+            background-color: #27ae60;
+        }
+
+        .clear-btn {
+            background-color: #e67e22;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        .clear-btn:hover {
+            background-color: #d35400;
+        }
+
+        .header-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr auto;
+            padding: 10px 15px;
+            font-weight: bold;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .unit-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .input-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .product-item, .header-row {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            
+            .header-row {
+                display: none;
+            }
+            
+            .product-item::before {
+                content: attr(data-label);
+                font-weight: bold;
+                margin-bottom: 5px;
+                display: block;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .filter-section {
+                flex-direction: column;
+            }
+            
+            .stats {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .action-buttons {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .input-section {
+                gap: 8px;
+            }
+            
+            input, #addBtn {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+            
+            .product-item {
+                padding: 10px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .pdf-btn, .clear-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Product List</h1>
+        
+        <div class="input-section">
+            <div>
+                <input type="text" id="productInput" placeholder="Product name...">
+            </div>
+            <div>
+                <input type="number" id="lengthInput" placeholder="Length" min="0" step="0.01">
+                <div class="unit-label">meters (optional)</div>
+            </div>
+            <div>
+                <input type="number" id="priceInput" placeholder="Price" min="0" step="0.01">
+                <div class="unit-label">ZAR (optional)</div>
+            </div>
+            <button id="addBtn">+</button>
+        </div>
+        
+        <div class="filter-section">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="active">Active</button>
+            <button class="filter-btn" data-filter="completed">Completed</button>
+        </div>
+        
+        <div class="stats">
+            <span id="totalProducts">Total: 0</span>
+            <span id="completedProducts">Completed: 0</span>
+            <span id="totalPrice">Total Price: R 0.00</span>
+        </div>
+        
+        <div class="header-row">
+            <div>Product</div>
+            <div>Length (m)</div>
+            <div>Price (ZAR)</div>
+            <div>Total (ZAR)</div>
+            <div>Actions</div>
+        </div>
+        
+        <ul id="productList">
+            <!-- Products will be added here dynamically -->
+        </ul>
+        
+        <div class="action-buttons">
+            <button class="clear-btn" id="clearCompleted">Clear Completed</button>
+            <button class="pdf-btn" id="downloadPdf">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M14 2V8H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M16 13H8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M16 17H8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M10 9H9H8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Export as PDF
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const productInput = document.getElementById('productInput');
+        const lengthInput = document.getElementById('lengthInput');
+        const priceInput = document.getElementById('priceInput');
+        const addBtn = document.getElementById('addBtn');
+        const productList = document.getElementById('productList');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const totalProductsEl = document.getElementById('totalProducts');
+        const completedProductsEl = document.getElementById('completedProducts');
+        const totalPriceEl = document.getElementById('totalPrice');
+        const clearCompletedBtn = document.getElementById('clearCompleted');
+        const downloadPdfBtn = document.getElementById('downloadPdf');
+
+        // State variables
+        let products = JSON.parse(localStorage.getItem('products')) || [];
+        let currentFilter = 'all';
+
+        // Initialize the app
+        function init() {
+            renderProducts();
+            updateStats();
+            
+            // Event listeners
+            addBtn.addEventListener('click', addProduct);
+            productInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addProduct();
+            });
+            
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentFilter = btn.dataset.filter;
+                    renderProducts();
+                });
+            });
+            
+            clearCompletedBtn.addEventListener('click', clearCompleted);
+            downloadPdfBtn.addEventListener('click', downloadPdf);
+        }
+
+        // Add a new product
+        function addProduct() {
+            const name = productInput.value.trim();
+            const length = lengthInput.value ? parseFloat(lengthInput.value) : 0;
+            const price = priceInput.value ? parseFloat(priceInput.value) : 0;
+            
+            if (name === '') {
+                alert('Please enter a product name!');
+                return;
+            }
+            
+            if (length < 0) {
+                alert('Length cannot be negative!');
+                return;
+            }
+            
+            if (price < 0) {
+                alert('Price cannot be negative!');
+                return;
+            }
+            
+            const newProduct = {
+                id: Date.now(),
+                name: name,
+                length: length,
+                price: price,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            products.push(newProduct);
+            saveProducts();
+            renderProducts();
+            updateStats();
+            
+            // Clear inputs
+            productInput.value = '';
+            lengthInput.value = '';
+            priceInput.value = '';
+            productInput.focus();
+        }
+
+        // Toggle product completion
+        function toggleProduct(id) {
+            products = products.map(product => {
+                if (product.id === id) {
+                    return { ...product, completed: !product.completed };
+                }
+                return product;
+            });
+            
+            saveProducts();
+            renderProducts();
+            updateStats();
+        }
+
+        // Delete a product
+        function deleteProduct(id) {
+            if (confirm('Are you sure you want to delete this product?')) {
+                products = products.filter(product => product.id !== id);
+                saveProducts();
+                renderProducts();
+                updateStats();
+            }
+        }
+
+        // Clear completed products
+        function clearCompleted() {
+            if (confirm('Are you sure you want to clear all completed products?')) {
+                products = products.filter(product => !product.completed);
+                saveProducts();
+                renderProducts();
+                updateStats();
+            }
+        }
+
+        // Render products based on current filter
+        function renderProducts() {
+            // Filter products based on current selection
+            let filteredProducts = products;
+            if (currentFilter === 'active') {
+                filteredProducts = products.filter(product => !product.completed);
+            } else if (currentFilter === 'completed') {
+                filteredProducts = products.filter(product => product.completed);
+            }
+            
+            // Clear the product list
+            productList.innerHTML = '';
+            
+            // Show empty state if no products
+            if (filteredProducts.length === 0) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'empty-state';
+                emptyState.innerHTML = `
+                    <div>📦</div>
+                    <p>No products found. ${currentFilter !== 'all' ? 'Try changing the filter.' : 'Add a product to get started!'}</p>
+                `;
+                productList.appendChild(emptyState);
+                return;
+            }
+            
+            // Render each product
+            filteredProducts.forEach(product => {
+                const total = (product.length * product.price).toFixed(2);
+                
+                const productItem = document.createElement('li');
+                productItem.className = `product-item ${product.completed ? 'completed' : ''}`;
+                productItem.setAttribute('data-label', 'Product:');
+                productItem.innerHTML = `
+                    <span class="product-text">${product.name}</span>
+                    <span>${product.length > 0 ? product.length + ' m' : '-'}</span>
+                    <span>${product.price > 0 ? 'R ' + product.price.toFixed(2) : '-'}</span>
+                    <span>${(product.length > 0 && product.price > 0) ? 'R ' + total : '-'}</span>
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <input type="checkbox" class="product-checkbox" ${product.completed ? 'checked' : ''}>
+                        <button class="delete-btn">×</button>
+                    </div>
+                `;
+                
+                // Add event listeners
+                const checkbox = productItem.querySelector('.product-checkbox');
+                const deleteBtn = productItem.querySelector('.delete-btn');
+                
+                checkbox.addEventListener('change', () => toggleProduct(product.id));
+                deleteBtn.addEventListener('click', () => deleteProduct(product.id));
+                
+                productList.appendChild(productItem);
+            });
+        }
+
+        // Update product statistics
+        function updateStats() {
+            const total = products.length;
+            const completed = products.filter(product => product.completed).length;
+            const totalPrice = products.reduce((sum, product) => {
+                return sum + (product.length * product.price);
+            }, 0);
+            
+            totalProductsEl.textContent = `Total: ${total}`;
+            completedProductsEl.textContent = `Completed: ${completed}`;
+            totalPriceEl.textContent = `Total Price: R ${totalPrice.toFixed(2)}`;
+        }
+
+        // Save products to localStorage
+        function saveProducts() {
+            localStorage.setItem('products', JSON.stringify(products));
+        }
+
+        // Download PDF function
+        function downloadPdf() {
+            // Initialize jsPDF
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Title
+            doc.setFontSize(20);
+            doc.text('Product List Summary', 20, 20);
+            
+            // Date
+            doc.setFontSize(12);
+            doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 30);
+            
+            // Table data
+            const tableData = products.map(product => {
+                const total = (product.length * product.price).toFixed(2);
+                return [
+                    product.name,
+                    product.length > 0 ? product.length + ' m' : '-',
+                    product.price > 0 ? 'R ' + product.price.toFixed(2) : '-',
+                    (product.length > 0 && product.price > 0) ? 'R ' + total : '-',
+                    product.completed ? 'Yes' : 'No'
+                ];
+            });
+            
+            // Add table
+            doc.autoTable({
+                startY: 40,
+                head: [['Product', 'Length (m)', 'Price (ZAR)', 'Total (ZAR)', 'Completed']],
+                body: tableData,
+                theme: 'grid',
+                styles: { fontSize: 10 },
+                headStyles: { fillColor: [52, 152, 219] }
+            });
+            
+            // Calculate totals
+            const totalProducts = products.length;
+            const completedProducts = products.filter(p => p.completed).length;
+            const totalPrice = products.reduce((sum, product) => {
+                return sum + (product.length * product.price);
+            }, 0);
+            
+            // Add summary
+            const finalY = doc.lastAutoTable.finalY + 15;
+            doc.setFontSize(14);
+            doc.text('Summary', 20, finalY);
+            
+            doc.setFontSize(12);
+            doc.text(`Total Products: ${totalProducts}`, 20, finalY + 10);
+            doc.text(`Completed Products: ${completedProducts}`, 20, finalY + 20);
+            doc.text(`Total Price: R ${totalPrice.toFixed(2)}`, 20, finalY + 30);
+            
+            // Save the PDF
+            doc.save('product-list.pdf');
+        }
+
+        // Initialize the application
+        init();
+    </script>
+</body>
+</html>
